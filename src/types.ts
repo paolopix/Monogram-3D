@@ -3,9 +3,11 @@ export interface SlotConfig {
   offsetX: number;
   offsetY: number;
   scale: number;
+  nameWidthScale?: number;
   initialScale?: number;
   initialOffsetX?: number;
   initialOffsetY?: number;
+  initialRotation?: number;
 }
 
 export interface MonogramProjectState {

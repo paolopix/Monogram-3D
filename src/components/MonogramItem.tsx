@@ -102,13 +102,16 @@ export const MonogramItem: React.FC<MonogramItemProps> = ({
   const nameChars = Array.from(nameWithoutLeading);
   const nameInitialChar = nameChars[0] || '';
   const nameRestChars = nameChars.slice(1).join('');
+  const effectiveNameWidthScale = slot.nameWidthScale ?? nameWidthScale ?? 1.0;
   const effectiveInitialScale = slot.initialScale ?? nameInitialScale ?? 1.0;
   const effectiveInitialOffsetX = slot.initialOffsetX ?? nameInitialOffsetX ?? 0;
   const effectiveInitialOffsetY = slot.initialOffsetY ?? nameInitialOffsetY ?? 0;
+  const effectiveInitialRotation = slot.initialRotation ?? 0;
   const hasInitialTransform =
     effectiveInitialScale !== 1 ||
     effectiveInitialOffsetX !== 0 ||
-    effectiveInitialOffsetY !== 0;
+    effectiveInitialOffsetY !== 0 ||
+    effectiveInitialRotation !== 0;
 
   const triggerScaleFeedback = () => {
     setShowScaleFeedback(true);
@@ -376,7 +379,7 @@ export const MonogramItem: React.FC<MonogramItemProps> = ({
             MozOsxFontSmoothing: 'grayscale',
             color: nameColor,
             textShadow: nameShadow,
-            transform: `translate(${slot.offsetX}px, ${slot.offsetY}px) scaleX(${nameWidthScale})`,
+            transform: `translate(${slot.offsetX}px, ${slot.offsetY}px) scaleX(${effectiveNameWidthScale})`,
             transformOrigin: 'center center',
             touchAction: 'none',
             zIndex: 10,
@@ -389,7 +392,7 @@ export const MonogramItem: React.FC<MonogramItemProps> = ({
               <span
                 style={{
                   display: 'inline-block',
-                  transform: `translate(${effectiveInitialOffsetX}px, ${effectiveInitialOffsetY}px) scale(${effectiveInitialScale})`,
+                  transform: `translate(${effectiveInitialOffsetX}px, ${effectiveInitialOffsetY}px) rotate(${effectiveInitialRotation}deg) scale(${effectiveInitialScale})`,
                   transformOrigin: 'center center',
                   position: 'relative',
                   zIndex: 1,

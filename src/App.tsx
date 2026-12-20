@@ -26,9 +26,11 @@ const INITIAL_PROJECT_STATE: MonogramProjectState = {
       offsetX: 0,
       offsetY: font?.defaultYOffset ?? 12,
       scale: 1,
+      nameWidthScale: 1,
       initialScale: 1,
       initialOffsetX: 0,
       initialOffsetY: 0,
+      initialRotation: 0,
     };
   }),
   letterColor: '#c89f76',
@@ -123,9 +125,11 @@ export default function App() {
         offsetX: prev.slots[idx]?.offsetX ?? 0,
         offsetY: font.defaultYOffset ?? 12,
         scale: prev.slots[idx]?.scale ?? 1,
+        nameWidthScale: prev.slots[idx]?.nameWidthScale ?? 1,
         initialScale: prev.slots[idx]?.initialScale ?? 1,
         initialOffsetX: prev.slots[idx]?.initialOffsetX ?? 0,
         initialOffsetY: prev.slots[idx]?.initialOffsetY ?? 0,
+        initialRotation: prev.slots[idx]?.initialRotation ?? 0,
       })),
     }));
   };
@@ -140,9 +144,11 @@ export default function App() {
           offsetX: prev.slots[idx]?.offsetX ?? 0,
           offsetY: font?.defaultYOffset ?? 12,
           scale: prev.slots[idx]?.scale ?? 1,
+          nameWidthScale: prev.slots[idx]?.nameWidthScale ?? 1,
           initialScale: prev.slots[idx]?.initialScale ?? 1,
           initialOffsetX: prev.slots[idx]?.initialOffsetX ?? 0,
           initialOffsetY: prev.slots[idx]?.initialOffsetY ?? 0,
+          initialRotation: prev.slots[idx]?.initialRotation ?? 0,
         };
       }),
     }));

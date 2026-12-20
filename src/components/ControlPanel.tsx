@@ -20,6 +20,7 @@ import {
   Sparkles,
   Shuffle,
   RotateCcw,
+  RotateCw,
   ChevronDown,
   Layers,
   ChevronLeft,
@@ -80,11 +81,124 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
   const activeInitialSlotIndex = project.selectedSlotIndex >= 0 ? project.selectedSlotIndex : 0;
 
-  const renderInitialLetterControls = (slotIndex: number, showSlotPicker: boolean) => {
+  const renderSlotSelectorBar = (slotIndex: number) => (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
+          Regolazioni per Esempio
+        </span>
+        <span className="text-[10px] text-amber-300 font-bold bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full">
+          ESEMPIO {slotIndex + 1}
+        </span>
+      </div>
+      <div className="text-[10px] text-slate-400">
+        Scala X nome e iniziale (misura, posizione, rotazione) indipendenti per ogni esempio:
+      </div>
+      <div className="grid grid-cols-4 gap-1">
+        {project.slots.map((s, idx) => {
+          const isTarget = idx === slotIndex;
+          const sWidth = s.nameWidthScale ?? project.nameWidthScale ?? 1.0;
+          const sScale = s.initialScale ?? project.nameInitialScale ?? 1.0;
+          const sX = s.initialOffsetX ?? project.nameInitialOffsetX ?? 0;
+          const sY = s.initialOffsetY ?? project.nameInitialOffsetY ?? 0;
+          const sRot = s.initialRotation ?? 0;
+          const isCustomized =
+            Math.abs(sWidth - 1) > 0.005 ||
+            sScale !== 1 ||
+            sX !== 0 ||
+            sY !== 0 ||
+            sRot !== 0;
+
+          return (
+            <button
+              key={idx}
+              onClick={() => onUpdateProject({ selectedSlotIndex: idx })}
+              className={`relative py-1.5 px-1 rounded-lg text-[10px] font-bold border transition-all ${
+                isTarget
+                  ? 'bg-amber-400 text-slate-950 border-amber-400 shadow-xs'
+                  : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border-slate-700'
+              }`}
+            >
+              <span>Es. {idx + 1}</span>
+              {isCustomized && (
+                <span
+                  title="Valori personalizzati"
+                  className={`absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${
+                    isTarget ? 'bg-slate-950' : 'bg-amber-400'
+                  }`}
+                />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const renderNameWidthScaleControls = (slotIndex: number) => {
+    const targetSlot = project.slots[slotIndex] || project.slots[0];
+    const currentWidthScale = targetSlot.nameWidthScale ?? project.nameWidthScale ?? 1.0;
+
+    return (
+      <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-2xl space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-200 truncate">
+            Scala X Nome Davanti — Es. {slotIndex + 1}
+          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="font-mono text-xs text-amber-400 font-bold">
+              {Math.round(currentWidthScale * 100)}%
+            </span>
+            <button
+              onClick={() => onUpdateSlot(slotIndex, { nameWidthScale: 1.0 })}
+              title={`Reimposta Scala X per ESEMPIO ${slotIndex + 1}`}
+              className="text-[10px] flex items-center gap-1 text-slate-400 hover:text-amber-300 bg-slate-800 px-1.5 py-0.5 rounded-md transition-colors"
+            >
+              <RotateCcw size={10} />
+            </button>
+          </div>
+        </div>
+        <input
+          type="range"
+          min="0.60"
+          max="1.50"
+          step="0.01"
+          value={currentWidthScale}
+          onChange={(e) =>
+            onUpdateSlot(slotIndex, { nameWidthScale: parseFloat(e.target.value) })
+          }
+          className="w-full accent-amber-400 cursor-pointer"
+        />
+        <div className="grid grid-cols-4 gap-1 pt-0.5">
+          {[
+            { label: 'Snello (80%)', value: 0.8 },
+            { label: 'Compatto (90%)', value: 0.9 },
+            { label: 'Naturale (100%)', value: 1.0 },
+            { label: 'Largo (120%)', value: 1.2 },
+          ].map((preset) => (
+            <button
+              key={preset.value}
+              onClick={() => onUpdateSlot(slotIndex, { nameWidthScale: preset.value })}
+              className={`text-[10px] py-1 rounded border transition-all ${
+                Math.abs(currentWidthScale - preset.value) < 0.02
+                  ? 'bg-amber-400 text-slate-950 font-bold border-amber-400'
+                  : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+              }`}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const renderInitialLetterControls = (slotIndex: number, showFontSubtitle: boolean) => {
     const targetSlot = project.slots[slotIndex] || project.slots[0];
     const initialScale = targetSlot.initialScale ?? project.nameInitialScale ?? 1.0;
     const initialOffsetX = targetSlot.initialOffsetX ?? project.nameInitialOffsetX ?? 0;
     const initialOffsetY = targetSlot.initialOffsetY ?? project.nameInitialOffsetY ?? 0;
+    const initialRotation = targetSlot.initialRotation ?? 0;
     const initialChar = (project.fullName || 'Nome').trimStart().charAt(0) || 'N';
     const targetCustomFont = customFonts.find((f) => f.id === targetSlot.fontId);
     const targetFontName = targetCustomFont
@@ -102,7 +216,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               <div className="text-xs font-semibold text-amber-300 truncate">
                 Iniziale Nome — ESEMPIO {slotIndex + 1}
               </div>
-              {showSlotPicker && (
+              {showFontSubtitle && (
                 <div className="text-[10px] text-slate-400 truncate">
                   {targetFontName}
                 </div>
@@ -115,6 +229,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 initialScale: 1.0,
                 initialOffsetX: 0,
                 initialOffsetY: 0,
+                initialRotation: 0,
               })
             }
             title={`Reimposta iniziale per ESEMPIO ${slotIndex + 1}`}
@@ -123,46 +238,6 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             <RotateCcw size={10} /> Reset
           </button>
         </div>
-
-        {/* Selector for choosing which example to edit */}
-        {showSlotPicker && (
-          <div className="space-y-1.5">
-            <div className="text-[10px] text-slate-400">
-              Scegli l&apos;esempio (ogni esempio ha misura e posizione indipendenti):
-            </div>
-            <div className="grid grid-cols-4 gap-1">
-              {project.slots.map((s, idx) => {
-                const isTarget = idx === slotIndex;
-                const sScale = s.initialScale ?? project.nameInitialScale ?? 1.0;
-                const sX = s.initialOffsetX ?? project.nameInitialOffsetX ?? 0;
-                const sY = s.initialOffsetY ?? project.nameInitialOffsetY ?? 0;
-                const isCustomized = sScale !== 1 || sX !== 0 || sY !== 0;
-
-                return (
-                  <button
-                    key={idx}
-                    onClick={() => onUpdateProject({ selectedSlotIndex: idx })}
-                    className={`relative py-1.5 px-1 rounded-lg text-[10px] font-bold border transition-all ${
-                      isTarget
-                        ? 'bg-amber-400 text-slate-950 border-amber-400 shadow-xs'
-                        : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border-slate-700'
-                    }`}
-                  >
-                    <span>Es. {idx + 1}</span>
-                    {isCustomized && (
-                      <span
-                        title="Iniziale personalizzata"
-                        className={`absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${
-                          isTarget ? 'bg-slate-950' : 'bg-amber-400'
-                        }`}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
         {/* Scala Iniziale */}
         <div className="space-y-1">
@@ -202,6 +277,44 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 }`}
               >
                 {preset.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Rotazione Iniziale */}
+        <div className="space-y-1 pt-1 border-t border-slate-800/80">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-slate-300 flex items-center gap-1">
+              <RotateCw size={12} /> Rotazione Iniziale
+            </span>
+            <span className="font-mono text-amber-400">{initialRotation}°</span>
+          </div>
+          <input
+            type="range"
+            min="-180"
+            max="180"
+            step="1"
+            value={initialRotation}
+            onChange={(e) =>
+              onUpdateSlot(slotIndex, {
+                initialRotation: parseInt(e.target.value, 10),
+              })
+            }
+            className="w-full accent-amber-400 cursor-pointer"
+          />
+          <div className="grid grid-cols-5 gap-1 pt-0.5">
+            {[-30, -10, 0, 10, 30].map((angle) => (
+              <button
+                key={angle}
+                onClick={() => onUpdateSlot(slotIndex, { initialRotation: angle })}
+                className={`text-[10px] py-0.5 rounded border transition-all ${
+                  initialRotation === angle
+                    ? 'bg-amber-400 text-slate-950 font-bold border-amber-400'
+                    : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+                }`}
+              >
+                {angle > 0 ? `+${angle}°` : `${angle}°`}
               </button>
             ))}
           </div>
@@ -809,9 +922,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                           offsetX: 0,
                           offsetY: selectedSlotFont.defaultYOffset || 12,
                           scale: 1,
+                          nameWidthScale: 1,
                           initialScale: 1,
                           initialOffsetX: 0,
                           initialOffsetY: 0,
+                          initialRotation: 0,
                         })
                       }
                       title="Reimposta Posizione Predefinita"
@@ -980,7 +1095,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                   </button>
                 </div>
 
-                {/* Per-slot initial letter controls */}
+                {/* Per-slot name X scale & initial letter controls */}
+                {renderNameWidthScaleControls(project.selectedSlotIndex)}
                 {renderInitialLetterControls(project.selectedSlotIndex, false)}
               </div>
             ) : (
@@ -1519,51 +1635,12 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 />
               </div>
 
-              {/* Larghezza / Snellezza Nome Davanti (Scala X) */}
-              <div className="space-y-1.5">
-                <div className="flex justify-between text-xs">
-                  <span className="text-slate-300 font-medium">
-                    Larghezza / Snellezza Nome Davanti (Scala X)
-                  </span>
-                  <span className="font-mono text-amber-400">
-                    {Math.round((project.nameWidthScale ?? 1.0) * 100)}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min="0.60"
-                  max="1.50"
-                  step="0.01"
-                  value={project.nameWidthScale ?? 1.0}
-                  onChange={(e) =>
-                    onUpdateProject({ nameWidthScale: parseFloat(e.target.value) })
-                  }
-                  className="w-full accent-amber-400 cursor-pointer"
-                />
-                <div className="grid grid-cols-4 gap-1 pt-0.5">
-                  {[
-                    { label: 'Snello (80%)', value: 0.8 },
-                    { label: 'Compatto (90%)', value: 0.9 },
-                    { label: 'Naturale (100%)', value: 1.0 },
-                    { label: 'Largo (120%)', value: 1.2 },
-                  ].map((preset) => (
-                    <button
-                      key={preset.value}
-                      onClick={() => onUpdateProject({ nameWidthScale: preset.value })}
-                      className={`text-[10px] py-1 rounded border transition-all ${
-                        Math.abs((project.nameWidthScale ?? 1.0) - preset.value) < 0.02
-                          ? 'bg-amber-400 text-slate-950 font-bold border-amber-400'
-                          : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
+              {/* Regolazioni indipendenti per singolo esempio: Scala X nome & Iniziale */}
+              <div className="space-y-3 pt-2 border-t border-slate-800/80">
+                {renderSlotSelectorBar(activeInitialSlotIndex)}
+                {renderNameWidthScaleControls(activeInitialSlotIndex)}
+                {renderInitialLetterControls(activeInitialSlotIndex, true)}
               </div>
-
-              {/* Scala e Spostamento della sola Iniziale del Nome Davanti (per singolo esempio) */}
-              {renderInitialLetterControls(activeInitialSlotIndex, true)}
             </div>
 
             {/* Toggle font labels */}
