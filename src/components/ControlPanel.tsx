@@ -78,6 +78,234 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
   const quickLetters = ['A', 'B', 'M', 'S', 'AB', 'MG', '25', '18', '50', '99'];
 
+  const activeInitialSlotIndex = project.selectedSlotIndex >= 0 ? project.selectedSlotIndex : 0;
+
+  const renderInitialLetterControls = (slotIndex: number, showSlotPicker: boolean) => {
+    const targetSlot = project.slots[slotIndex] || project.slots[0];
+    const initialScale = targetSlot.initialScale ?? project.nameInitialScale ?? 1.0;
+    const initialOffsetX = targetSlot.initialOffsetX ?? project.nameInitialOffsetX ?? 0;
+    const initialOffsetY = targetSlot.initialOffsetY ?? project.nameInitialOffsetY ?? 0;
+    const initialChar = (project.fullName || 'Nome').trimStart().charAt(0) || 'N';
+    const targetCustomFont = customFonts.find((f) => f.id === targetSlot.fontId);
+    const targetFontName = targetCustomFont
+      ? targetCustomFont.name
+      : (SCRIPT_FONTS.find((f) => f.id === targetSlot.fontId) || SCRIPT_FONTS[0]).name;
+
+    return (
+      <div className="p-3 bg-slate-950/70 border border-amber-500/30 rounded-2xl space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-6 h-6 shrink-0 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold text-xs flex items-center justify-center">
+              {initialChar}
+            </span>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-amber-300 truncate">
+                Iniziale Nome — ESEMPIO {slotIndex + 1}
+              </div>
+              {showSlotPicker && (
+                <div className="text-[10px] text-slate-400 truncate">
+                  {targetFontName}
+                </div>
+              )}
+            </div>
+          </div>
+          <button
+            onClick={() =>
+              onUpdateSlot(slotIndex, {
+                initialScale: 1.0,
+                initialOffsetX: 0,
+                initialOffsetY: 0,
+              })
+            }
+            title={`Reimposta iniziale per ESEMPIO ${slotIndex + 1}`}
+            className="text-[10px] shrink-0 flex items-center gap-1 text-slate-400 hover:text-amber-300 bg-slate-800 px-2 py-1 rounded-md transition-colors"
+          >
+            <RotateCcw size={10} /> Reset
+          </button>
+        </div>
+
+        {/* Selector for choosing which example to edit */}
+        {showSlotPicker && (
+          <div className="space-y-1.5">
+            <div className="text-[10px] text-slate-400">
+              Scegli l&apos;esempio (ogni esempio ha misura e posizione indipendenti):
+            </div>
+            <div className="grid grid-cols-4 gap-1">
+              {project.slots.map((s, idx) => {
+                const isTarget = idx === slotIndex;
+                const sScale = s.initialScale ?? project.nameInitialScale ?? 1.0;
+                const sX = s.initialOffsetX ?? project.nameInitialOffsetX ?? 0;
+                const sY = s.initialOffsetY ?? project.nameInitialOffsetY ?? 0;
+                const isCustomized = sScale !== 1 || sX !== 0 || sY !== 0;
+
+                return (
+                  <button
+                    key={idx}
+                    onClick={() => onUpdateProject({ selectedSlotIndex: idx })}
+                    className={`relative py-1.5 px-1 rounded-lg text-[10px] font-bold border transition-all ${
+                      isTarget
+                        ? 'bg-amber-400 text-slate-950 border-amber-400 shadow-xs'
+                        : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border-slate-700'
+                    }`}
+                  >
+                    <span>Es. {idx + 1}</span>
+                    {isCustomized && (
+                      <span
+                        title="Iniziale personalizzata"
+                        className={`absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${
+                          isTarget ? 'bg-slate-950' : 'bg-amber-400'
+                        }`}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Scala Iniziale */}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-slate-300 flex items-center gap-1">
+              <Maximize2 size={12} /> Scala Iniziale
+            </span>
+            <span className="font-mono text-amber-400">
+              {Math.round(initialScale * 100)}%
+            </span>
+          </div>
+          <input
+            type="range"
+            min="0.40"
+            max="2.50"
+            step="0.02"
+            value={initialScale}
+            onChange={(e) =>
+              onUpdateSlot(slotIndex, { initialScale: parseFloat(e.target.value) })
+            }
+            className="w-full accent-amber-400 cursor-pointer"
+          />
+          <div className="grid grid-cols-4 gap-1 pt-0.5">
+            {[
+              { label: '75%', value: 0.75 },
+              { label: '100%', value: 1.0 },
+              { label: '130%', value: 1.3 },
+              { label: '160%', value: 1.6 },
+            ].map((preset) => (
+              <button
+                key={preset.value}
+                onClick={() => onUpdateSlot(slotIndex, { initialScale: preset.value })}
+                className={`text-[10px] py-0.5 rounded border transition-all ${
+                  Math.abs(initialScale - preset.value) < 0.02
+                    ? 'bg-amber-400 text-slate-950 font-bold border-amber-400'
+                    : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Spostamento Orizzontale Iniziale (X) */}
+        <div className="space-y-1 pt-1 border-t border-slate-800/80">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-slate-300 flex items-center gap-1">
+              <Move size={12} /> Spostamento Orizzontale (X)
+            </span>
+            <span className="font-mono text-amber-400">{initialOffsetX} px</span>
+          </div>
+          <input
+            type="range"
+            min="-120"
+            max="120"
+            step="1"
+            value={initialOffsetX}
+            onChange={(e) =>
+              onUpdateSlot(slotIndex, {
+                initialOffsetX: parseInt(e.target.value, 10),
+              })
+            }
+            className="w-full accent-amber-400 cursor-pointer"
+          />
+        </div>
+
+        {/* Spostamento Verticale Iniziale (Y) */}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-slate-300 flex items-center gap-1">
+              <Move size={12} className="rotate-90" /> Spostamento Verticale (Y)
+            </span>
+            <span className="font-mono text-amber-400">{initialOffsetY} px</span>
+          </div>
+          <input
+            type="range"
+            min="-120"
+            max="120"
+            step="1"
+            value={initialOffsetY}
+            onChange={(e) =>
+              onUpdateSlot(slotIndex, {
+                initialOffsetY: parseInt(e.target.value, 10),
+              })
+            }
+            className="w-full accent-amber-400 cursor-pointer"
+          />
+        </div>
+
+        {/* Nudge Buttons per Iniziale */}
+        <div className="flex items-center justify-center gap-1 pt-0.5">
+          <button
+            title="Iniziale a Sinistra (-2px)"
+            onClick={() =>
+              onUpdateSlot(slotIndex, {
+                initialOffsetX: initialOffsetX - 2,
+              })
+            }
+            className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs"
+          >
+            <ChevronLeft size={14} />
+          </button>
+          <div className="flex flex-col gap-1">
+            <button
+              title="Iniziale in Alto (-2px)"
+              onClick={() =>
+                onUpdateSlot(slotIndex, {
+                  initialOffsetY: initialOffsetY - 2,
+                })
+              }
+              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs"
+            >
+              <ChevronUp size={14} />
+            </button>
+            <button
+              title="Iniziale in Basso (+2px)"
+              onClick={() =>
+                onUpdateSlot(slotIndex, {
+                  initialOffsetY: initialOffsetY + 2,
+                })
+              }
+              className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs"
+            >
+              <ChevronDown size={14} />
+            </button>
+          </div>
+          <button
+            title="Iniziale a Destra (+2px)"
+            onClick={() =>
+              onUpdateSlot(slotIndex, {
+                initialOffsetX: initialOffsetX + 2,
+              })
+            }
+            className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs"
+          >
+            <ChevronRight size={14} />
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="w-full lg:w-96 bg-slate-900 border-r border-slate-800 flex flex-col h-full overflow-hidden text-slate-200">
       {/* Navigation Tabs */}
@@ -581,6 +809,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                           offsetX: 0,
                           offsetY: selectedSlotFont.defaultYOffset || 12,
                           scale: 1,
+                          initialScale: 1,
+                          initialOffsetX: 0,
+                          initialOffsetY: 0,
                         })
                       }
                       title="Reimposta Posizione Predefinita"
@@ -748,6 +979,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     <ChevronRight size={14} />
                   </button>
                 </div>
+
+                {/* Per-slot initial letter controls */}
+                {renderInitialLetterControls(project.selectedSlotIndex, false)}
               </div>
             ) : (
               <div className="p-4 bg-slate-950/50 border border-slate-800/80 rounded-2xl space-y-1.5 text-center">
@@ -1284,6 +1518,52 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                   className="w-full accent-amber-400 cursor-pointer"
                 />
               </div>
+
+              {/* Larghezza / Snellezza Nome Davanti (Scala X) */}
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-300 font-medium">
+                    Larghezza / Snellezza Nome Davanti (Scala X)
+                  </span>
+                  <span className="font-mono text-amber-400">
+                    {Math.round((project.nameWidthScale ?? 1.0) * 100)}%
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0.60"
+                  max="1.50"
+                  step="0.01"
+                  value={project.nameWidthScale ?? 1.0}
+                  onChange={(e) =>
+                    onUpdateProject({ nameWidthScale: parseFloat(e.target.value) })
+                  }
+                  className="w-full accent-amber-400 cursor-pointer"
+                />
+                <div className="grid grid-cols-4 gap-1 pt-0.5">
+                  {[
+                    { label: 'Snello (80%)', value: 0.8 },
+                    { label: 'Compatto (90%)', value: 0.9 },
+                    { label: 'Naturale (100%)', value: 1.0 },
+                    { label: 'Largo (120%)', value: 1.2 },
+                  ].map((preset) => (
+                    <button
+                      key={preset.value}
+                      onClick={() => onUpdateProject({ nameWidthScale: preset.value })}
+                      className={`text-[10px] py-1 rounded border transition-all ${
+                        Math.abs((project.nameWidthScale ?? 1.0) - preset.value) < 0.02
+                          ? 'bg-amber-400 text-slate-950 font-bold border-amber-400'
+                          : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Scala e Spostamento della sola Iniziale del Nome Davanti (per singolo esempio) */}
+              {renderInitialLetterControls(activeInitialSlotIndex, true)}
             </div>
 
             {/* Toggle font labels */}

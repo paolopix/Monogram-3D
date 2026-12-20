@@ -26,6 +26,9 @@ const INITIAL_PROJECT_STATE: MonogramProjectState = {
       offsetX: 0,
       offsetY: font?.defaultYOffset ?? 12,
       scale: 1,
+      initialScale: 1,
+      initialOffsetX: 0,
+      initialOffsetY: 0,
     };
   }),
   letterColor: '#c89f76',
@@ -39,6 +42,10 @@ const INITIAL_PROJECT_STATE: MonogramProjectState = {
   nameDepthColor: '#9c9883',
   nameShadowIntensity: 85,
   nameWeight: 400,
+  nameWidthScale: 1.0,
+  nameInitialScale: 1.0,
+  nameInitialOffsetX: 0,
+  nameInitialOffsetY: 0,
   backgroundColor: '#4f5154',
   gridGapX: 52,
   gridGapY: 58,
@@ -116,6 +123,9 @@ export default function App() {
         offsetX: prev.slots[idx]?.offsetX ?? 0,
         offsetY: font.defaultYOffset ?? 12,
         scale: prev.slots[idx]?.scale ?? 1,
+        initialScale: prev.slots[idx]?.initialScale ?? 1,
+        initialOffsetX: prev.slots[idx]?.initialOffsetX ?? 0,
+        initialOffsetY: prev.slots[idx]?.initialOffsetY ?? 0,
       })),
     }));
   };
@@ -130,6 +140,9 @@ export default function App() {
           offsetX: prev.slots[idx]?.offsetX ?? 0,
           offsetY: font?.defaultYOffset ?? 12,
           scale: prev.slots[idx]?.scale ?? 1,
+          initialScale: prev.slots[idx]?.initialScale ?? 1,
+          initialOffsetX: prev.slots[idx]?.initialOffsetX ?? 0,
+          initialOffsetY: prev.slots[idx]?.initialOffsetY ?? 0,
         };
       }),
     }));
@@ -302,7 +315,7 @@ export default function App() {
         onClose={() => setIsProjectsOpen(false)}
         currentProject={project}
         onLoadProject={(loadedProj) => {
-          setProject(loadedProj);
+          setProject({ ...INITIAL_PROJECT_STATE, ...loadedProj });
         }}
       />
 

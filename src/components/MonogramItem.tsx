@@ -21,6 +21,10 @@ interface MonogramItemProps {
   nameDepthColor: string;
   nameShadowIntensity: number;
   nameWeight?: number;
+  nameWidthScale?: number;
+  nameInitialScale?: number;
+  nameInitialOffsetX?: number;
+  nameInitialOffsetY?: number;
   letterSize: number;
   letterSpacing?: number;
   nameBaseSize: number;
@@ -51,6 +55,10 @@ export const MonogramItem: React.FC<MonogramItemProps> = ({
   nameDepthColor,
   nameShadowIntensity,
   nameWeight = 400,
+  nameWidthScale = 1.0,
+  nameInitialScale = 1.0,
+  nameInitialOffsetX = 0,
+  nameInitialOffsetY = 0,
   letterSize,
   letterSpacing = 0,
   nameBaseSize,
@@ -86,6 +94,21 @@ export const MonogramItem: React.FC<MonogramItemProps> = ({
   const nameShadow = build3DTextShadow(nameDepth, nameDepthColor, nameShadowIntensity, 8);
 
   const computedNameSize = Math.round(nameBaseSize * slot.scale);
+
+  const rawName = fullName || 'Nome';
+  const leadingSpacesMatch = rawName.match(/^(\s*)/);
+  const leadingSpaces = leadingSpacesMatch ? leadingSpacesMatch[1] : '';
+  const nameWithoutLeading = rawName.slice(leadingSpaces.length);
+  const nameChars = Array.from(nameWithoutLeading);
+  const nameInitialChar = nameChars[0] || '';
+  const nameRestChars = nameChars.slice(1).join('');
+  const effectiveInitialScale = slot.initialScale ?? nameInitialScale ?? 1.0;
+  const effectiveInitialOffsetX = slot.initialOffsetX ?? nameInitialOffsetX ?? 0;
+  const effectiveInitialOffsetY = slot.initialOffsetY ?? nameInitialOffsetY ?? 0;
+  const hasInitialTransform =
+    effectiveInitialScale !== 1 ||
+    effectiveInitialOffsetX !== 0 ||
+    effectiveInitialOffsetY !== 0;
 
   const triggerScaleFeedback = () => {
     setShowScaleFeedback(true);
@@ -353,13 +376,32 @@ export const MonogramItem: React.FC<MonogramItemProps> = ({
             MozOsxFontSmoothing: 'grayscale',
             color: nameColor,
             textShadow: nameShadow,
-            transform: `translate(${slot.offsetX}px, ${slot.offsetY}px)`,
+            transform: `translate(${slot.offsetX}px, ${slot.offsetY}px) scaleX(${nameWidthScale})`,
+            transformOrigin: 'center center',
             touchAction: 'none',
             zIndex: 10,
           }}
           title="Trascina per spostare. Ruota la rotella del mouse per scalare la dimensione!"
         >
-          {fullName || 'Nome'}
+          {hasInitialTransform && nameInitialChar ? (
+            <>
+              {leadingSpaces}
+              <span
+                style={{
+                  display: 'inline-block',
+                  transform: `translate(${effectiveInitialOffsetX}px, ${effectiveInitialOffsetY}px) scale(${effectiveInitialScale})`,
+                  transformOrigin: 'center center',
+                  position: 'relative',
+                  zIndex: 1,
+                }}
+              >
+                {nameInitialChar}
+              </span>
+              {nameRestChars}
+            </>
+          ) : (
+            rawName
+          )}
         </div>
       </div>
 

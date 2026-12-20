@@ -3,6 +3,9 @@ export interface SlotConfig {
   offsetX: number;
   offsetY: number;
   scale: number;
+  initialScale?: number;
+  initialOffsetX?: number;
+  initialOffsetY?: number;
 }
 
 export interface MonogramProjectState {
@@ -25,6 +28,10 @@ export interface MonogramProjectState {
   nameDepthColor: string;
   nameShadowIntensity: number;
   nameWeight?: number;
+  nameWidthScale?: number; // 0.6 - 1.5 (horizontal scale X of foreground name)
+  nameInitialScale?: number; // 0.4 - 2.5 (scale of the first letter of the name)
+  nameInitialOffsetX?: number; // horizontal offset in px of the first letter
+  nameInitialOffsetY?: number; // vertical offset in px of the first letter
   
   // Board & Spacing Layout
   backgroundColor: string;
